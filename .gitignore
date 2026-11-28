@@ -221,3 +221,9 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+*.pyc
+.venv/
+data/stock_features.csv
+data/model_comparison.csv
+data/stock_predictions.csv
