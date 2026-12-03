@@ -3,7 +3,7 @@ import pandas as pd
 from sentiment.config import NEWS_PATH, STOCK_HISTORY_PATH
 from sentiment.news_loader import load_headlines, news_summary
 from sentiment.sentiment_scorer import score_all_stocks
-from sentiment.llm_client import llm_available, model_name
+from sentiment.llm_client import llm_available, last_model_used
 
 
 def default_decision_date():
@@ -58,7 +58,7 @@ def run_sentiment_pipeline(
         "news_summary": news_summary(news),
         "decision_date": decision_date,
         "llm_used": online,
-        "model": model_name() if online else None,
+        "model": last_model_used() if online else None,
         "sentiment": sentiment
     }
 

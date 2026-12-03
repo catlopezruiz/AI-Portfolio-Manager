@@ -9,6 +9,9 @@ saved CSV, so graders do not need a Finnhub key.
 Usage:
     py -m sentiment.fetch_news
     py -m sentiment.fetch_news --days 30
+
+Finnhub returns at most about 250 headlines per request, so news is
+downloaded one day at a time to cover the whole period.
 """
 
 import argparse
@@ -65,7 +68,7 @@ def fetch_company_news(ticker, start, end, api_key):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument(
-        "--days", type=int, default=30,
+        "--days", type=int, default=14,
         help="How many days of news before the last price date."
     )
     parser.add_argument(
@@ -89,14 +92,20 @@ def main():
 
     print(f"Downloading news from {start.date()} to {end.date()}")
 
+    days = pd.date_range(start, end, freq="D")
+
     all_rows = []
     for ticker in tickers:
-        rows = fetch_company_news(ticker, start, end, api_key)
-        print(f"  {ticker}: {len(rows)} headlines")
-        all_rows.extend(rows)
+        count = 0
+        for day in days:
+            rows = fetch_company_news(ticker, day, day, api_key)
+            all_rows.extend(rows)
+            count += len(rows)
 
-        # Stay well under the free plan's rate limit.
-        time.sleep(1.1)
+            # Free plan allows 60 calls a minute.
+            time.sleep(1.1)
+
+        print(f"  {ticker}: {count} headlines")
 
     news = pd.DataFrame(
         all_rows,

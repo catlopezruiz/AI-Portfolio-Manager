@@ -14,7 +14,11 @@ import pandas as pd
 
 from sentiment import sentiment_scorer, explainer
 from sentiment.llm_client import LLMUnavailable
-from sentiment.news_loader import load_headlines, headlines_before
+from sentiment.news_loader import (
+    load_headlines,
+    headlines_before,
+    is_relevant
+)
 from sentiment.sentiment_scorer import (
     parse_sentiment_response,
     score_stock,
@@ -27,10 +31,11 @@ DECISION = "2026-10-30"
 def make_news():
     rows = [
         ("KO", "2026-10-20 14:00:00", "Coca-Cola raises outlook"),
-        ("KO", "2026-10-29 23:59:00", "Bottler strike continues"),
+        ("KO", "2026-10-29 23:59:00", "Coca-Cola bottler strike continues"),
         ("KO", "2026-10-30 09:00:00", "Decision-day headline"),
         ("KO", "2026-11-02 10:00:00", "Future headline"),
         ("KO", "2026-09-01 10:00:00", "Too old headline"),
+        ("KO", "2026-10-29 10:00:00", "Walmart blocks tokenized stock"),
         ("AAPL", "2026-10-28 12:00:00", "Apple beats estimates"),
     ]
     frame = pd.DataFrame(
@@ -51,11 +56,23 @@ class NewsLoaderTests(unittest.TestCase):
 
         self.assertEqual(
             headlines,
-            ["Bottler strike continues", "Coca-Cola raises outlook"]
+            ["Coca-Cola bottler strike continues", "Coca-Cola raises outlook"]
         )
         self.assertNotIn("Decision-day headline", headlines)
         self.assertNotIn("Future headline", headlines)
         self.assertNotIn("Too old headline", headlines)
+
+    def test_unrelated_headlines_are_dropped(self):
+        news = make_news()
+        rows = headlines_before(news, "KO", DECISION)
+        self.assertNotIn(
+            "Walmart blocks tokenized stock", rows["Headline"].tolist()
+        )
+
+    def test_relevance_uses_whole_words(self):
+        self.assertTrue(is_relevant("NVDA", "Nvidia shares jump"))
+        self.assertFalse(is_relevant("META", "New metadata rules"))
+        self.assertTrue(is_relevant("XYZ", "Anything at all"))
 
     def test_missing_source_column_is_allowed(self):
         news = make_news()
@@ -96,7 +113,7 @@ class ScoreStockTests(unittest.TestCase):
         result = score_stock("KO", self.news, DECISION, use_llm=False)
         self.assertEqual(result["Sentiment_Score"], 0.0)
         self.assertEqual(result["Sentiment_Reason"], "offline")
-        self.assertIn("Bottler strike continues", result["Prompt"])
+        self.assertIn("Coca-Cola bottler strike continues", result["Prompt"])
         self.assertNotIn("Future headline", result["Prompt"])
 
     def test_llm_reply_is_used(self):

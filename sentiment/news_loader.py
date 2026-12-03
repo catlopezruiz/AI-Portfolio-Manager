@@ -1,9 +1,12 @@
+import re
+
 import pandas as pd
 
 from sentiment.config import (
     NEWS_PATH,
     LOOKBACK_DAYS,
-    MAX_HEADLINES
+    MAX_HEADLINES,
+    COMPANY_NAMES
 )
 
 NEWS_COLUMNS = ["Ticker", "Published", "Headline", "Source"]
@@ -41,6 +44,16 @@ def load_headlines(file_path=None):
     ).reset_index(drop=True)
 
 
+def is_relevant(ticker, headline):
+    # True if the headline names the company (whole words, any case).
+    names = COMPANY_NAMES.get(ticker)
+    if not names:
+        return True
+
+    pattern = r"\b(" + "|".join(re.escape(n) for n in names) + r")\b"
+    return re.search(pattern, headline, flags=re.I) is not None
+
+
 def headlines_before(news, ticker, decision_date,
                      lookback_days=LOOKBACK_DAYS,
                      max_headlines=MAX_HEADLINES):
@@ -55,6 +68,12 @@ def headlines_before(news, ticker, decision_date,
         & (news["Published"] < decision_date)
         & (news["Published"] >= window_start)
     ]
+
+    # Drop stories that only mention the company in passing tags.
+    keep = rows["Headline"].map(
+        lambda h: is_relevant(ticker, h)
+    ).astype(bool)
+    rows = rows[keep]
 
     rows = rows.sort_values("Published", ascending=False)
     rows = rows.head(max_headlines)
