@@ -88,7 +88,12 @@ number in the explanation that was not in the prompt.
 ### Setup
 
 1. Copy `.env.example` to `.env` in the project folder.
-2. Paste a free Groq key (https://console.groq.com) into `GROQ_API_KEY`.
+2. Get a free Gemini key at https://aistudio.google.com (sign in with a
+   Google account, then **Get API key**) and paste it after
+   `GEMINI_API_KEY=`.
+
+A Groq key (`GROQ_API_KEY`) also works instead. The model can be changed
+with `LLM_MODEL` (default `gemini-flash-latest`).
 
 `.env` is ignored by git. Never commit API keys.
 

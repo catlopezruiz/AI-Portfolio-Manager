@@ -6,10 +6,6 @@ PROJECT_DIR = Path(__file__).resolve().parent.parent
 NEWS_PATH = PROJECT_DIR / "data" / "news_headlines.csv"
 STOCK_HISTORY_PATH = PROJECT_DIR / "data" / "stock_history.csv"
 
-# Groq offers a free API with an OpenAI-style chat endpoint.
-GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
-DEFAULT_GROQ_MODEL = "llama-3.1-8b-instant"
-
 # Only headlines from this many days before the decision date are used.
 LOOKBACK_DAYS = 14
 

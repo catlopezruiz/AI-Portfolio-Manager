@@ -41,7 +41,7 @@ def run_sentiment_pipeline(
     # Stage 2: Decide whether the LLM can be used.
     online = use_llm and llm_available()
     if use_llm and not online:
-        print("No GROQ_API_KEY found - running in offline mode.")
+        print("No LLM API key found - running in offline mode.")
 
     # Stage 3: Score each stock's recent headlines.
     print("Scoring sentiment...")
