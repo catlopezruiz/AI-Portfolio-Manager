@@ -1,6 +1,6 @@
 
-from sklearn.ensemble import RandomForestClassifier
 from sklearn.dummy import DummyClassifier
+from sklearn.ensemble import RandomForestClassifier
 
 from prediction.stock_features import FEATURE_COLUMNS
 

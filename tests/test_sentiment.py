@@ -12,17 +12,13 @@ from unittest import mock
 
 import pandas as pd
 
-from sentiment import sentiment_scorer, explainer
+from sentiment import explainer, sentiment_scorer
 from sentiment.llm_client import LLMUnavailable
-from sentiment.news_loader import (
-    load_headlines,
-    headlines_before,
-    is_relevant
-)
+from sentiment.news_loader import headlines_before, is_relevant, load_headlines
 from sentiment.sentiment_scorer import (
     parse_sentiment_response,
     score_stock,
-    sentiment_label
+    sentiment_label,
 )
 
 DECISION = "2026-10-30"

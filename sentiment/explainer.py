@@ -36,7 +36,7 @@ import re
 
 import pandas as pd
 
-from sentiment.llm_client import call_llm, LLMUnavailable
+from sentiment.llm_client import LLMUnavailable, call_llm
 
 SYSTEM_PROMPT = (
     "You explain stock trade plans to a non-expert in plain "
@@ -115,6 +115,8 @@ def build_facts(plan):
             parts.append(
                 f"| news sentiment {_score(row['Sentiment_Score'])}"
             )
+        if _has(row, "Final_Score"):
+            parts.append(f"| combined score {_score(row['Final_Score'])}")
         if _has(row, "Sentiment_Reason"):
             parts.append(f'("{row["Sentiment_Reason"]}")')
 
@@ -132,6 +134,8 @@ def build_facts(plan):
             parts.append(f"at {_money(row['Price'])}")
         if _has(row, "Fee"):
             parts.append(f"| fee {_money(row['Fee'])}")
+        if _has(row, "Cash_Before"):
+            parts.append(f"| cash before {_money(row['Cash_Before'])}")
         if _has(row, "Cash_After"):
             parts.append(f"| cash after {_money(row['Cash_After'])}")
 
@@ -152,15 +156,21 @@ def build_explanation_prompt(plan):
     facts = build_facts(plan)
 
     lines = [
-        "Explain this stock plan in one paragraph of 4 to 6 "
-        "sentences for a beginner.",
-        "Say which stocks were picked and why (predicted return "
-        "and news sentiment), what trades will be made, and what "
-        "the fees are.",
-        "Say clearly that the returns are predictions, not "
-        "guarantees.",
+        (
+            "Explain this stock plan in one paragraph of 4 to 6 "
+            "sentences for a beginner."
+        ),
+        (
+            "Say which stocks were picked and why (predicted return "
+            "and news sentiment), what trades will be made, and what "
+            "the fees are."
+        ),
+        (
+            "Say clearly that the returns are predictions, not "
+            "guarantees."
+        ),
         "Use only these facts and copy numbers exactly:",
-        ""
+        "",
     ]
     lines.extend(f"- {fact}" for fact in facts)
 

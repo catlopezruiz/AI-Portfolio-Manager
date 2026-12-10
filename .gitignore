@@ -227,3 +227,4 @@ __marimo__/
 data/stock_features.csv
 data/model_comparison.csv
 data/stock_predictions.csv
+output/

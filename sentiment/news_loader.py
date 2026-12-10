@@ -2,12 +2,7 @@ import re
 
 import pandas as pd
 
-from sentiment.config import (
-    NEWS_PATH,
-    LOOKBACK_DAYS,
-    MAX_HEADLINES,
-    COMPANY_NAMES
-)
+from sentiment.config import COMPANY_NAMES, LOOKBACK_DAYS, MAX_HEADLINES, NEWS_PATH
 
 NEWS_COLUMNS = ["Ticker", "Published", "Headline", "Source"]
 
@@ -51,7 +46,7 @@ def is_relevant(ticker, headline):
         return True
 
     pattern = r"\b(" + "|".join(re.escape(n) for n in names) + r")\b"
-    return re.search(pattern, headline, flags=re.I) is not None
+    return re.search(pattern, headline, flags=re.IGNORECASE) is not None
 
 
 def headlines_before(news, ticker, decision_date,
