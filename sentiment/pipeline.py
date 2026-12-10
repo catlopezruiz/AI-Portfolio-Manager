@@ -1,9 +1,9 @@
 import pandas as pd
 
 from sentiment.config import NEWS_PATH, STOCK_HISTORY_PATH
+from sentiment.llm_client import last_model_used, llm_available
 from sentiment.news_loader import load_headlines, news_summary
 from sentiment.sentiment_scorer import score_all_stocks
-from sentiment.llm_client import llm_available, last_model_used
 
 
 def default_decision_date():
@@ -23,7 +23,8 @@ def run_sentiment_pipeline(
     news_path=None,
     decision_date=None,
     use_llm=True,
-    progress_callback=None
+    progress_callback=None,
+    verbose=True,
 ):
     if news_path is None:
         news_path = NEWS_PATH
@@ -35,16 +36,18 @@ def run_sentiment_pipeline(
     decision_date = pd.Timestamp(decision_date)
 
     # Stage 1: Load the news source.
-    print("\nLoading news headlines...")
+    if verbose:
+        print("\nLoading news headlines...")
     news = load_headlines(news_path)
 
     # Stage 2: Decide whether the LLM can be used.
     online = use_llm and llm_available()
-    if use_llm and not online:
+    if verbose and use_llm and not online:
         print("No LLM API key found - running in offline mode.")
 
     # Stage 3: Score each stock's recent headlines.
-    print("Scoring sentiment...")
+    if verbose:
+        print("Scoring sentiment...")
     sentiment = score_all_stocks(
         list(tickers),
         news,

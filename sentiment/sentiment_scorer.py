@@ -1,9 +1,10 @@
 import json
+import math
 import re
 
 import pandas as pd
 
-from sentiment.llm_client import call_llm, LLMUnavailable
+from sentiment.llm_client import LLMUnavailable, call_llm
 from sentiment.news_loader import headlines_before
 
 SYSTEM_PROMPT = (
@@ -49,14 +50,14 @@ def parse_sentiment_response(text):
     # Pull the first {...} block out of the reply, read it as JSON,
     # and clamp the score into [-1, 1]. Raises ValueError if the
     # reply cannot be used.
-    match = re.search(r"\{.*?\}", text, flags=re.S)
+    match = re.search(r"\{.*?\}", text, flags=re.DOTALL)
     if not match:
         raise ValueError("no JSON object in reply")
 
     data = json.loads(match.group(0))
 
     score = float(data["score"])
-    if score != score:  # NaN check
+    if math.isnan(score):
         raise ValueError("score is not a number")
 
     score = max(-1.0, min(1.0, score))

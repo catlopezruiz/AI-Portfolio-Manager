@@ -1,182 +1,260 @@
 # AI Portfolio Manager
 
-An AI-powered stock portfolio application that combines artificial neural networks, LLM-based news sentiment analysis, and optimized trade planning.
+A complete CS 4200 stock-trader application that combines:
 
-## Project Components
+- leakage-safe price and volume features;
+- a feed-forward neural network that predicts continuous 20-trading-day returns;
+- the Assignment 2 random-forest classifier and two baselines for comparison;
+- LLM news sentiment with a fully functional offline fallback;
+- sentiment-aware ranking and equal-dollar, whole-share allocation;
+- a uniform-cost trade planner with fixed transaction fees and nonnegative cash;
+- an LLM or template explanation whose raw prompt is displayed beside it; and
+- a Tkinter GUI that exposes every required setting and result stage.
 
-- Part 1: Neural Network & Stock Prediction
-- Part 2: LLM & News Sentiment Analysis
-- Part 3: Portfolio Management, Trade Planning & GUI
+The LLM handles words. Python handles every price, share count, date filter, score calculation, allocation, fee, and running cash balance.
 
-## Installation
+## Requirements
 
-Install the required Python libraries:
+- Windows, macOS, or Linux with Tkinter available
+- Python 3.13 recommended and tested
+- Internet access only when using an online LLM or downloading fresh headlines
+
+## Install
+
+Using a virtual environment avoids conflicts with system Python packages.
+
+### Windows PowerShell
+
+```powershell
+py -3.13 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install --upgrade pip
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+```
+
+### macOS or Linux
 
 ```bash
-py -m pip install -r requirements.txt
+python3.13 -m venv .venv
+./.venv/bin/python -m pip install --upgrade pip
+./.venv/bin/python -m pip install -r requirements.txt
 ```
 
-## Part 1: Neural Network & Stock Prediction
+## Run the GUI
 
-This module analyzes historical stock data and predicts expected returns over the next 20 trading days.
+Windows:
 
-### Features
+```powershell
+.\.venv\Scripts\python.exe run_app.py
+```
 
-- Historical stock data loading
-- Feature engineering
-- Continuous forward-return labels
-- Chronological training, validation, and testing splits
-- Boundary embargo to prevent data leakage
-- Feature normalization
-- Configurable neural network
-- Training and validation loss tracking
-- Best model selection
-- Random Forest and baseline comparison
-- Individual stock return predictions
-
-### Running the Prediction Pipeline
+macOS or Linux:
 
 ```bash
-py -m prediction.pipeline
+./.venv/bin/python run_app.py
 ```
 
-### Integration
+The GUI starts in offline-safe mode. Choose the input files, change any settings, and select **Run Complete Pipeline**.
 
-Other project modules can access the prediction pipeline using:
+The interface lets the user set:
 
-```python
-from prediction.pipeline import run_prediction_pipeline
+- price-history and news CSV files;
+- validation and test start dates;
+- hidden-layer sizes;
+- learning rate, maximum epochs, and early-stopping patience;
+- sentiment weight and number of stocks;
+- available cash and fee per trade; and
+- whether the LLM is enabled.
 
-results = run_prediction_pipeline()
+The result tabs show:
 
-predictions = results["predictions"]
-comparison = results["model_comparison"]
+- input summaries, date ranges, embargo gaps, and normalization statistics;
+- live training and validation loss curves;
+- baseline, Assignment 2 forest, and ANN test results;
+- per-stock expected returns, sentiment scores, reasons, final scores, and sentiment ablation;
+- the equal-dollar goal portfolio;
+- the minimum-fee trade order with running cash;
+- the explanation and its complete raw prompt; and
+- a stage-by-stage run log.
+
+## LLM setup
+
+The default online provider is Google Gemini. Groq is also supported.
+
+1. Copy `.env.example` to `.env` in the project root.
+2. Put a Gemini key after `GEMINI_API_KEY=` or a Groq key after `GROQ_API_KEY=`.
+3. Select **Use LLM** in the GUI.
+
+Optional `.env` settings:
+
+```text
+LLM_PROVIDER=gemini
+LLM_MODEL=gemini-flash-latest
 ```
 
-### Default Neural Network Settings
-
-- Hidden layers: 32, 16
-- Learning rate: 0.001
-- Epochs: 100
-- Validation start: January 1, 2025
-- Testing start: January 1, 2026
-
-### Prediction Output
-
-The prediction module returns a Pandas DataFrame containing:
-
-- Ticker
-- Date
-- Latest_Price
-- Predicted_Return
-- Predicted_Return_Percent
-
-Predicted_Return is represented as a decimal. For example, 0.03 represents a predicted return of 3%.
-
-## Part 2: LLM & News Sentiment Analysis
-
-This module reads recent news headlines for each stock, asks an LLM for a
-sentiment score from -1 (very negative) to +1 (very positive) plus a short
-reason, and writes a plain-English explanation of the final plan.
-
-The rule it follows: **the LLM handles words, the code handles numbers.**
-The sentiment prompt contains only the stock symbol and its headlines, with
-no prices and nothing to calculate. In the explanation prompt, every number
-is already worked out and formatted by our code, and the app lists any
-number in the explanation that was not in the prompt.
-
-### Setup
-
-1. Copy `.env.example` to `.env` in the project folder.
-2. Get a free Gemini key at https://aistudio.google.com (sign in with a
-   Google account, then **Get API key**) and paste it after
-   `GEMINI_API_KEY=`.
-
-A Groq key (`GROQ_API_KEY`) also works instead. The model can be changed
-with `LLM_MODEL` (default `gemini-flash-latest`).
-
-`.env` is ignored by git. Never commit API keys.
-
-### News source
-
-Headlines are stored in `data/news_headlines.csv` with these columns:
-`Ticker, Published, Headline, Source`. `Published` is a UTC timestamp.
-
-The file was downloaded from Finnhub. To refresh it, put a free
-`FINNHUB_API_KEY` in `.env` and run:
-
-```bash
-py -m sentiment.fetch_news --days 30
-```
-
-Only headlines published **strictly before** the decision date (the last
-date in the price history) and within the 14 days before it are used. The
-code checks this with an assertion, so no news from the future can get in.
-
-### Running the Sentiment Pipeline
-
-```bash
-py -m sentiment.pipeline
-py -m sentiment.pipeline --offline
-```
+`.env` is ignored by Git. Do not commit API keys.
 
 ### Offline mode
 
-The app works without an LLM. If the LLM is switched off, the key is
-missing, the call fails, or the reply cannot be read, the stock gets
-score `0.0` with reason `offline` and the app keeps running. The
-explanation then comes from a fill-in-the-blanks template that uses
-the same numbers.
+No API key is required. Leave **Use LLM** unchecked, or run the CLI without `--llm`.
 
-### Integration
+In offline mode:
 
-```python
-from sentiment.pipeline import run_sentiment_pipeline
-from sentiment.explainer import explain_plan
+- every stock with recent headlines gets sentiment `0.0` and reason `offline`;
+- stocks without eligible headlines get sentiment `0.0` and reason `no recent headlines`;
+- ranking falls back to expected-return order; and
+- the written explanation comes from a deterministic template.
 
-results = run_sentiment_pipeline(
-    tickers=predictions["Ticker"],
-    decision_date=predictions["Date"].max(),
-    use_llm=True          # the GUI's LLM on/off toggle
-)
-sentiment = results["sentiment"]
-combined = predictions.merge(sentiment, on="Ticker")
+If an online call fails or its JSON cannot be parsed, that stock falls back to the same offline behavior and the pipeline continues.
 
-# After the portfolio and trades are planned (Part 3):
-explanation = explain_plan(plan, use_llm=True)
-explanation["text"]              # paragraph to show
-explanation["prompt"]            # raw prompt to show next to it
-explanation["invented_numbers"]  # numbers the LLM added (should be [])
+## Complete command-line run
+
+The same integrated pipeline can run without the GUI:
+
+```powershell
+.\.venv\Scripts\python.exe -m app.pipeline --output output\latest_run
 ```
 
-`results["news_summary"]` has basic info about the news source (total
-headlines, date range, count per stock) for display.
+Enable the configured LLM with `--llm`:
 
-The sentiment DataFrame has one row per stock:
-
-- Ticker
-- Sentiment_Score (-1.0 to 1.0)
-- Sentiment_Label (positive / neutral / negative)
-- Sentiment_Reason (one short line)
-- Headline_Count
-- Sentiment_Mode (llm / offline / no news)
-- Note (why it fell back to offline, if it did)
-- Headlines (list of the headlines that were used)
-- Prompt and Raw_Response (for display)
-
-The `plan` passed to `explain_plan` is a dict. Its format is described
-at the top of `sentiment/explainer.py`.
-
-### Tests
-
-```bash
-py -m unittest discover tests
+```powershell
+.\.venv\Scripts\python.exe -m app.pipeline --llm --output output\online_run
 ```
 
-The tests use a fake LLM, so they run without a key or internet.
+Useful options include:
 
-## Project Status
+```text
+--validation-start 2025-01-01
+--test-start 2026-01-01
+--hidden-layers 32,16
+--learning-rate 0.001
+--epochs 100
+--patience 15
+--sentiment-weight 0.20
+--top-n 4
+--cash 25000
+--fee 5
+```
 
-- Part 1: Completed and ready for integration
-- Part 2: Completed and ready for integration (news file pending download)
-- Part 3: Pending
+The export contains CSV files for the split ranges, normalization statistics, model comparison, predictions and sentiment, ablation, goal portfolio, and trades. It also contains the explanation, raw prompt, and a JSON run summary.
+
+## Input files
+
+### Price history
+
+Default: `data/stock_history.csv`
+
+Required columns:
+
+```text
+Date,Ticker,Close,Volume
+```
+
+Rules enforced by the loader:
+
+- dates and numeric values must parse;
+- prices must be positive;
+- volume cannot be negative;
+- ticker/date pairs must be unique; and
+- each ticker must have enough rows for 50-day features and a 20-day label.
+
+### News headlines
+
+Default: `data/news_headlines.csv`
+
+Required columns:
+
+```text
+Ticker,Published,Headline
+```
+
+`Source` is optional. `Published` is parsed as UTC. Only relevant headlines published strictly before the decision date and within the configured 14-day window can enter a prompt.
+
+To download fresh Finnhub headlines, add `FINNHUB_API_KEY` to `.env` and run:
+
+```powershell
+.\.venv\Scripts\python.exe -m sentiment.fetch_news --days 30
+```
+
+## Numeric pipeline
+
+### Features and label
+
+Each feature window ends one trading day before its decision row:
+
+1. 5-day return
+2. 20-day return
+3. price divided by 50-day moving average
+4. 20-day moving average divided by 50-day moving average
+5. volume divided by 20-day average volume
+6. 20-day return volatility
+
+The label is the continuous forward 20-trading-day return.
+
+### Splits, embargo, and normalization
+
+Rows are sorted and split by date. Training rows whose labels cross into validation are removed. Validation rows whose labels cross into test are also removed. The GUI displays feature and label-end ranges for all three sets.
+
+`StandardScaler` is fit only on training rows. Those same means and standard deviations transform validation, test, and candidate rows. The GUI displays both the raw training statistics and the scaled training mean/std check.
+
+### Neural network
+
+The ANN uses `MLPRegressor` with:
+
+- configurable hidden layers, default `32,16`;
+- ReLU hidden activations;
+- one linear continuous output;
+- Adam with configurable learning rate;
+- MSE loss; and
+- validation-based early stopping that restores the best epoch.
+
+The held-out test set is used only for final evaluation.
+
+## Sentiment, ranking, and ablation
+
+The bundled headline file covers the final decision window, not the historical training period. Sentiment is therefore combined at the ranking stage, as specified in the written project requirements. Injecting final-window headlines into historical ANN rows would leak future information.
+
+Expected returns and sentiment use different natural scales. The program first min-max scales candidate expected returns to `[-1, 1]` without changing their order, then applies:
+
+```text
+Final_Score = (1 - sentiment_weight) * Return_Score
+              + sentiment_weight * Sentiment_Score
+```
+
+The GUI displays ranks with sentiment and with sentiment zeroed out, plus each stock's rank change. This is the required sentiment ablation. When the LLM is offline, both rankings are identical.
+
+## Portfolio and planner
+
+The top N stocks receive equal dollar budgets after reserving one transaction fee per stock. Share counts are floored to whole shares. Leftover cash stays in cash rather than making the allocation unequal.
+
+The planner supports arbitrary current and target whole-share holdings. The integrated GUI starts from the cash entered by the user, as required by the project interface. It aggregates each ticker's required change into one transaction, then uses uniform-cost search to find a legal order. With a fixed fee per transaction, one transaction per changed ticker is fee-optimal. Every intermediate cash balance must remain nonnegative.
+
+## Explanation safety
+
+All numbers are calculated and formatted before the explanation prompt is constructed. The LLM is told to copy those facts and not calculate. The application displays:
+
+- the complete raw prompt;
+- the generated or offline explanation; and
+- any numeric token found in the explanation that was absent from the prompt.
+
+## Tests
+
+Run the complete suite offline:
+
+```powershell
+.\.venv\Scripts\python.exe -m unittest discover tests -v
+```
+
+The tests cover feature timing, continuous labels, embargoes, training-only normalization, sentiment filtering and parsing, ranking and ablation, whole-share allocation, fee-optimal cash-safe planning, explanation number checks, and a complete offline integration run.
+
+
+## Project layout
+
+```text
+app/          integrated pipeline and GUI
+planning/     uniform-cost trade planner
+portfolio/    ranking and equal-dollar allocation
+prediction/   features, splitting, ANN, forest, evaluation, predictions
+sentiment/    news loading, LLM client, scoring, and explanation
+tests/        unit and end-to-end tests
+data/         bundled price and headline sources
+```

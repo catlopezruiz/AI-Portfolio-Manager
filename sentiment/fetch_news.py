@@ -16,16 +16,12 @@ downloaded one day at a time to cover the whole period.
 
 import argparse
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import pandas as pd
 import requests
 
-from sentiment.config import (
-    NEWS_PATH,
-    STOCK_HISTORY_PATH,
-    get_setting
-)
+from sentiment.config import NEWS_PATH, STOCK_HISTORY_PATH, get_setting
 
 FINNHUB_URL = "https://finnhub.io/api/v1/company-news"
 
@@ -52,7 +48,7 @@ def fetch_company_news(ticker, start, end, api_key):
             continue
 
         published = datetime.fromtimestamp(
-            timestamp, tz=timezone.utc
+            timestamp, tz=UTC
         )
 
         rows.append({
